@@ -1,0 +1,1213 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sarpanch - STEM Village RPG</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: #2c5530;
+            overflow: hidden;
+            image-rendering: pixelated;
+            image-rendering: -moz-crisp-edges;
+            image-rendering: crisp-edges;
+        }
+
+        .game-container {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+        }
+
+        /* Village Selection Screen */
+        .village-selection {
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(to bottom, #87CEEB 0%, #98FB98 40%, #F0E68C 100%);
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .selection-title {
+            font-size: 2.5rem;
+            color: white;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 1rem;
+            text-align: center;
+        }
+
+        .selection-subtitle {
+            font-size: 1.1rem;
+            color: rgba(255,255,255,0.9);
+            margin-bottom: 2rem;
+            text-align: center;
+            max-width: 600px;
+        }
+
+        .villages-list {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2rem;
+            max-width: 800px;
+        }
+
+        .village-option {
+            background: rgba(255, 255, 255, 0.9);
+            border-radius: 10px;
+            padding: 1.5rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            border: 3px solid transparent;
+        }
+
+        .village-option:hover {
+            transform: translateY(-5px);
+            border-color: #4CAF50;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        .village-option.solved {
+            background: rgba(76, 175, 80, 0.2);
+            border-color: #4CAF50;
+        }
+
+        .village-option.solved::after {
+            content: '✅';
+            position: absolute;
+            top: 10px;
+            right: 10px;
+        }
+
+        /* Game World */
+        .game-world {
+            width: 100%;
+            height: 100%;
+            background: #8FBC8F;
+            position: relative;
+            display: none;
+            overflow: hidden;
+        }
+
+        .world-canvas {
+            position: absolute;
+            top: 0;
+            left: 0;
+            background: #90EE90;
+        }
+
+        /* UI Overlay */
+        .ui-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .ui-element {
+            pointer-events: all;
+        }
+
+        /* Game HUD */
+        .game-hud {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 14px;
+            min-width: 200px;
+        }
+
+        .hud-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #ffd700;
+            margin-bottom: 10px;
+        }
+
+        .hud-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 5px 0;
+            padding: 2px 0;
+        }
+
+        /* Village Info Panel */
+        .village-info {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            max-width: 250px;
+        }
+
+        /* Interaction Prompt */
+        .interaction-prompt {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.9);
+            color: white;
+            padding: 15px;
+            border-radius: 10px;
+            display: none;
+            text-align: center;
+        }
+
+        /* Controls */
+        .controls-hint {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 5px;
+            text-align: center;
+            font-size: 12px;
+        }
+
+        /* Dialog System */
+        .dialog-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .dialog-box {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 70vh;
+            overflow-y: auto;
+        }
+
+        .dialog-character {
+            display: flex;
+            align-items: center;
+            margin-bottom: 1rem;
+            font-size: 2rem;
+            font-weight: bold;
+        }
+
+        .dialog-text {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            margin-bottom: 1.5rem;
+        }
+
+        .dialog-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: flex-end;
+        }
+
+        .dialog-btn {
+            padding: 0.8rem 1.5rem;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.3s ease;
+        }
+
+        .dialog-btn.primary {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .dialog-btn.primary:hover {
+            background: #45a049;
+        }
+
+        .dialog-btn.secondary {
+            background: #ddd;
+            color: #333;
+        }
+
+        /* Quiz Modal */
+        .quiz-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+        }
+
+        .quiz-container {
+            background: white;
+            padding: 2rem;
+            border-radius: 15px;
+            max-width: 600px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .quiz-header {
+            text-align: center;
+            margin-bottom: 2rem;
+        }
+
+        .quiz-title {
+            font-size: 1.5rem;
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+
+        .quiz-subject {
+            background: #2196F3;
+            color: white;
+            padding: 0.3rem 0.8rem;
+            border-radius: 15px;
+            font-size: 0.9rem;
+            display: inline-block;
+        }
+
+        .quiz-progress {
+            background: #ddd;
+            height: 8px;
+            border-radius: 4px;
+            margin: 1rem 0;
+            overflow: hidden;
+        }
+
+        .quiz-progress-fill {
+            background: #4CAF50;
+            height: 100%;
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        .quiz-question {
+            font-size: 1.2rem;
+            font-weight: bold;
+            margin-bottom: 1.5rem;
+            color: #333;
+        }
+
+        .quiz-options {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .quiz-option {
+            background: #f5f5f5;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+
+        .quiz-option:hover {
+            background: #e8f5e8;
+            border-color: #4CAF50;
+        }
+
+        .quiz-option.selected {
+            background: #4CAF50;
+            color: white;
+            border-color: #45a049;
+        }
+
+        .quiz-option.correct {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .quiz-option.incorrect {
+            background: #f44336;
+            color: white;
+        }
+
+        .quiz-submit {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 1rem 2rem;
+            border-radius: 8px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .quiz-submit:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        /* Success Animation */
+        .success-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            background: rgba(76, 175, 80, 0.95);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 3000;
+        }
+
+        .success-content {
+            background: white;
+            padding: 3rem;
+            border-radius: 20px;
+            text-align: center;
+            max-width: 500px;
+        }
+
+        .success-title {
+            font-size: 2.5rem;
+            color: #4CAF50;
+            margin-bottom: 1rem;
+        }
+
+        /* Back to Map Button */
+        .back-to-map {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #f44336;
+            color: white;
+            border: none;
+            padding: 0.8rem 1.5rem;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            z-index: 200;
+        }
+
+        .back-to-map:hover {
+            background: #d32f2f;
+        }
+
+        /* Mobile Responsive */
+        @media (max-width: 768px) {
+            .villages-list {
+                grid-template-columns: 1fr;
+                gap: 1rem;
+            }
+
+            .selection-title {
+                font-size: 2rem;
+            }
+
+            .game-hud, .village-info {
+                font-size: 12px;
+                padding: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <!-- Village Selection Screen -->
+        <div class="village-selection" id="villageSelection">
+            <h1 class="selection-title">🏛️ Choose Your Village</h1>
+            <p class="selection-subtitle">As the Sarpanch, select which village needs your leadership to solve their STEM problems!</p>
+            
+            <div class="villages-list" id="villagesList">
+                <!-- Generated by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Game World -->
+        <div class="game-world" id="gameWorld">
+            <canvas class="world-canvas" id="worldCanvas" width="1200" height="800"></canvas>
+            
+            <button class="back-to-map ui-element" onclick="returnToVillageSelection()">
+                ← Back to Village Map
+            </button>
+
+            <div class="ui-overlay">
+                <div class="game-hud ui-element">
+                    <div class="hud-title">🏛️ Sarpanch Status</div>
+                    <div class="hud-item">
+                        <span>Village:</span>
+                        <span id="currentVillage">-</span>
+                    </div>
+                    <div class="hud-item">
+                        <span>Problems Solved:</span>
+                        <span id="problemsSolved">0/5</span>
+                    </div>
+                    <div class="hud-item">
+                        <span>Villager Happiness:</span>
+                        <span id="villagerHappiness">😐 60%</span>
+                    </div>
+                </div>
+
+                <div class="village-info ui-element">
+                    <div class="hud-title" id="villageInfoTitle">Village Info</div>
+                    <div id="villageInfoContent">
+                        Walk around and talk to villagers to discover their problems!
+                    </div>
+                </div>
+
+                <div class="interaction-prompt ui-element" id="interactionPrompt">
+                    <div id="interactionText">Press SPACE to interact</div>
+                </div>
+
+                <div class="controls-hint ui-element">
+                    Use WASD to move • SPACE to interact • Walk near villagers and buildings
+                </div>
+            </div>
+        </div>
+
+        <!-- Dialog System -->
+        <div class="dialog-overlay" id="dialogOverlay">
+            <div class="dialog-box">
+                <div class="dialog-character" id="dialogCharacter">
+                    👨‍🌾 Villager
+                </div>
+                <div class="dialog-text" id="dialogText">
+                    Hello there!
+                </div>
+                <div class="dialog-buttons">
+                    <button class="dialog-btn secondary" onclick="closeDialog()">Close</button>
+                    <button class="dialog-btn primary" id="dialogActionBtn" onclick="startQuiz()">Help Solve</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quiz Modal -->
+        <div class="quiz-modal" id="quizModal">
+            <div class="quiz-container">
+                <div class="quiz-header">
+                    <div class="quiz-title" id="quizTitle">Village Problem</div>
+                    <div class="quiz-subject" id="quizSubject">Subject</div>
+                    <div class="quiz-progress">
+                        <div class="quiz-progress-fill" id="quizProgressFill"></div>
+                    </div>
+                    <div id="quizStatus">Question 1 of 5</div>
+                </div>
+
+                <div class="quiz-question" id="quizQuestion">
+                    Question text goes here...
+                </div>
+
+                <div class="quiz-options" id="quizOptions">
+                    <!-- Generated by JavaScript -->
+                </div>
+
+                <button class="quiz-submit" id="quizSubmit" onclick="submitQuizAnswer()">
+                    Submit Answer
+                </button>
+            </div>
+        </div>
+
+        <!-- Success Overlay -->
+        <div class="success-overlay" id="successOverlay">
+            <div class="success-content">
+                <div class="success-title">🎉 Problem Solved!</div>
+                <div id="successText">You've helped the village!</div>
+                <button class="dialog-btn primary" onclick="closeSuccess()">Continue</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Game Data
+        const villages = [
+            {
+                id: 'riverdale',
+                name: 'Riverdale',
+                emoji: '💧',
+                mainProblem: 'Water Crisis',
+                description: 'The village well has dried up and villagers are getting sick from contaminated water.',
+                subject: 'Chemistry',
+                bgColor: '#4682B4',
+                problems: [
+                    {
+                        id: 'well',
+                        title: 'Contaminated Well',
+                        description: 'The village well water is contaminated and making people sick.',
+                        character: '💧',
+                        characterName: 'Well Keeper',
+                        solved: false,
+                        questions: [
+                            {
+                                question: "What is the chemical formula for water?",
+                                options: ["H2O", "CO2", "NaCl", "CH4"],
+                                correct: 0
+                            },
+                            {
+                                question: "Which method kills bacteria in water?",
+                                options: ["Filtration", "Boiling", "Adding salt", "Stirring"],
+                                correct: 1
+                            },
+                            {
+                                question: "What makes water 'hard'?",
+                                options: ["High temperature", "Dissolved minerals", "Low pH", "Bacteria"],
+                                correct: 1
+                            },
+                            {
+                                question: "Which chemical disinfects drinking water?",
+                                options: ["Sodium", "Chlorine", "Iron", "Carbon"],
+                                correct: 1
+                            },
+                            {
+                                question: "What pH level indicates neutral water?",
+                                options: ["0", "7", "14", "10"],
+                                correct: 1
+                            }
+                        ]
+                    }
+                    // Can add more problems per village
+                ],
+                solved: false
+            },
+            {
+                id: 'techtown',
+                name: 'TechTown',
+                emoji: '⚡',
+                mainProblem: 'Power Outage',
+                description: 'The village has been without electricity for days due to grid failure.',
+                subject: 'Physics',
+                bgColor: '#FFA500',
+                problems: [
+                    {
+                        id: 'powerstation',
+                        title: 'Broken Power Station',
+                        description: 'The main power station has failed and the village is in darkness.',
+                        character: '⚡',
+                        characterName: 'Electrician',
+                        solved: false,
+                        questions: [
+                            {
+                                question: "What is the unit of electrical power?",
+                                options: ["Volt", "Ampere", "Watt", "Ohm"],
+                                correct: 2
+                            },
+                            {
+                                question: "Which renewable energy works best during day?",
+                                options: ["Wind", "Solar", "Hydro", "Nuclear"],
+                                correct: 1
+                            },
+                            {
+                                question: "According to Ohm's law, V = I × ?",
+                                options: ["P", "R", "W", "C"],
+                                correct: 1
+                            },
+                            {
+                                question: "What device changes voltage in power lines?",
+                                options: ["Generator", "Battery", "Transformer", "Resistor"],
+                                correct: 2
+                            },
+                            {
+                                question: "Best conductor of electricity?",
+                                options: ["Wood", "Plastic", "Silver", "Glass"],
+                                correct: 2
+                            }
+                        ]
+                    }
+                ],
+                solved: false
+            },
+            {
+                id: 'farmville',
+                name: 'Farmville',
+                emoji: '🌾',
+                mainProblem: 'Crop Disease',
+                description: 'A mysterious blight is destroying all the village crops.',
+                subject: 'Biology',
+                bgColor: '#228B22',
+                problems: [
+                    {
+                        id: 'crops',
+                        title: 'Diseased Crops',
+                        description: 'The village crops are dying from an unknown plant disease.',
+                        character: '🌾',
+                        characterName: 'Farmer',
+                        solved: false,
+                        questions: [
+                            {
+                                question: "What part conducts water from roots to leaves?",
+                                options: ["Phloem", "Xylem", "Stomata", "Chloroplast"],
+                                correct: 1
+                            },
+                            {
+                                question: "Which process makes food in plants?",
+                                options: ["Respiration", "Photosynthesis", "Transpiration", "Germination"],
+                                correct: 1
+                            },
+                            {
+                                question: "Plants release which gas during photosynthesis?",
+                                options: ["Carbon dioxide", "Nitrogen", "Oxygen", "Hydrogen"],
+                                correct: 2
+                            },
+                            {
+                                question: "What deficiency causes yellow leaves?",
+                                options: ["Phosphorus", "Nitrogen", "Potassium", "Calcium"],
+                                correct: 1
+                            },
+                            {
+                                question: "Main cause of plant diseases?",
+                                options: ["Too much water", "Pathogens", "Sunlight", "Wind"],
+                                correct: 1
+                            }
+                        ]
+                    }
+                ],
+                solved: false
+            }
+        ];
+
+        // Game State
+        let currentVillageData = null;
+        let player = {
+            x: 400,
+            y: 300,
+            width: 30,
+            height: 30,
+            speed: 3
+        };
+        let camera = { x: 0, y: 0 };
+        let keys = {};
+        let npcs = [];
+        let buildings = [];
+        let nearbyInteractable = null;
+        let currentQuiz = null;
+        let currentQuestionIndex = 0;
+        let quizScore = 0;
+        let selectedAnswer = null;
+
+        // Canvas
+        let canvas, ctx;
+
+        // Initialize Game
+        function initGame() {
+            renderVillageSelection();
+            setupEventListeners();
+        }
+
+        // Render village selection
+        function renderVillageSelection() {
+            const villagesList = document.getElementById('villagesList');
+            villagesList.innerHTML = '';
+
+            villages.forEach(village => {
+                const villageOption = document.createElement('div');
+                villageOption.className = `village-option ${village.solved ? 'solved' : ''}`;
+                villageOption.onclick = () => enterVillage(village.id);
+
+                villageOption.innerHTML = `
+                    <div style="font-size: 3rem; margin-bottom: 1rem;">${village.emoji}</div>
+                    <div style="font-size: 1.3rem; font-weight: bold; margin-bottom: 0.5rem;">${village.name}</div>
+                    <div style="color: #666; margin-bottom: 1rem;">${village.mainProblem}</div>
+                    <div style="background: ${village.bgColor}; color: white; padding: 0.3rem 0.8rem; border-radius: 15px; font-size: 0.8rem; display: inline-block;">${village.subject}</div>
+                `;
+
+                villagesList.appendChild(villageOption);
+            });
+        }
+
+        // Enter village
+        function enterVillage(villageId) {
+            currentVillageData = villages.find(v => v.id === villageId);
+            if (!currentVillageData) return;
+
+            // Hide selection screen, show game world
+            document.getElementById('villageSelection').style.display = 'none';
+            document.getElementById('gameWorld').style.display = 'block';
+
+            // Initialize canvas
+            canvas = document.getElementById('worldCanvas');
+            ctx = canvas.getContext('2d');
+            ctx.imageSmoothingEnabled = false;
+
+            // Reset player position
+            player.x = 400;
+            player.y = 300;
+            camera.x = 0;
+            camera.y = 0;
+
+            // Generate village world
+            generateVillageWorld();
+            
+            // Update UI
+            updateGameHUD();
+            
+            // Start game loop
+            gameLoop();
+        }
+
+        // Generate village world
+        function generateVillageWorld() {
+            npcs = [];
+            buildings = [];
+
+            // Generate NPCs and buildings based on village problems
+            currentVillageData.problems.forEach((problem, index) => {
+                // Add NPC for this problem
+                npcs.push({
+                    id: problem.id,
+                    x: 200 + (index * 200),
+                    y: 200 + (index % 2) * 200,
+                    width: 40,
+                    height: 40,
+                    emoji: problem.character,
+                    problem: problem,
+                    interactionRadius: 60
+                });
+
+                // Add related building
+                buildings.push({
+                    x: 180 + (index * 200),
+                    y: 250 + (index % 2) * 200,
+                    width: 80,
+                    height: 60,
+                    type: problem.id,
+                    solved: problem.solved
+                });
+            });
+
+            // Add some decorative elements
+            for (let i = 0; i < 10; i++) {
+                buildings.push({
+                    x: Math.random() * 1000 + 100,
+                    y: Math.random() * 600 + 100,
+                    width: 40,
+                    height: 40,
+                    type: 'decoration',
+                    emoji: ['🌳', '🌸', '🏠', '🚧'][Math.floor(Math.random() * 4)]
+                });
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.addEventListener('keydown', (e) => {
+                keys[e.key.toLowerCase()] = true;
+                
+                if (e.key === ' ' || e.key === 'Space') {
+                    e.preventDefault();
+                    handleInteraction();
+                }
+            });
+
+            document.addEventListener('keyup', (e) => {
+                keys[e.key.toLowerCase()] = false;
+            });
+        }
+
+        // Handle interaction
+        function handleInteraction() {
+            if (nearbyInteractable) {
+                showDialog(nearbyInteractable.problem);
+            }
+        }
+
+        // Show dialog
+        function showDialog(problem) {
+            document.getElementById('dialogCharacter').textContent = 
+                `${problem.character} ${problem.characterName}`;
+            document.getElementById('dialogText').textContent = problem.description;
+            
+            const actionBtn = document.getElementById('dialogActionBtn');
+            if (problem.solved) {
+                actionBtn.textContent = 'Already Solved!';
+                actionBtn.style.background = '#4CAF50';
+                actionBtn.disabled = true;
+            } else {
+                actionBtn.textContent = 'Help Solve Problem';
+                actionBtn.style.background = '#2196F3';
+                actionBtn.disabled = false;
+                actionBtn.onclick = () => startQuiz(problem);
+            }
+            
+            document.getElementById('dialogOverlay').style.display = 'flex';
+        }
+
+        // Close dialog
+        function closeDialog() {
+            document.getElementById('dialogOverlay').style.display = 'none';
+        }
+
+        // Start quiz
+        function startQuiz(problem) {
+            currentQuiz = problem;
+            currentQuestionIndex = 0;
+            quizScore = 0;
+            selectedAnswer = null;
+
+            document.getElementById('quizTitle').textContent = problem.title;
+            document.getElementById('quizSubject').textContent = currentVillageData.subject;
+            
+            closeDialog();
+            document.getElementById('quizModal').style.display = 'flex';
+            
+            loadQuizQuestion();
+        }
+
+        // Load quiz question
+        function loadQuizQuestion() {
+            if (currentQuestionIndex >= currentQuiz.questions.length) {
+                completeQuiz();
+                return;
+            }
+
+            const question = currentQuiz.questions[currentQuestionIndex];
+            const progress = (currentQuestionIndex / currentQuiz.questions.length) * 100;
+            
+            document.getElementById('quizQuestion').textContent = question.question;
+            document.getElementById('quizStatus').textContent = 
+                `Question ${currentQuestionIndex + 1} of ${currentQuiz.questions.length}`;
+            document.getElementById('quizProgressFill').style.width = progress + '%';
+
+            // Render options
+            const optionsContainer = document.getElementById('quizOptions');
+            optionsContainer.innerHTML = '';
+
+            question.options.forEach((option, index) => {
+                const optionElement = document.createElement('div');
+                optionElement.className = 'quiz-option';
+                optionElement.textContent = option;
+                optionElement.onclick = () => selectQuizOption(index);
+                optionsContainer.appendChild(optionElement);
+            });
+
+            // Reset submit button
+            document.getElementById('quizSubmit').disabled = true;
+            selectedAnswer = null;
+        }
+
+        // Select quiz option
+        function selectQuizOption(index) {
+            selectedAnswer = index;
+            
+            document.querySelectorAll('.quiz-option').forEach((opt, i) => {
+                opt.classList.remove('selected');
+                if (i === index) {
+                    opt.classList.add('selected');
+                }
+            });
+
+            document.getElementById('quizSubmit').disabled = false;
+        }
+
+        // Submit quiz answer
+        function submitQuizAnswer() {
+            if (selectedAnswer === null) return;
+
+            const question = currentQuiz.questions[currentQuestionIndex];
+            const isCorrect = selectedAnswer === question.correct;
+
+            // Show feedback
+            document.querySelectorAll('.quiz-option').forEach((opt, i) => {
+                if (i === question.correct) {
+                    opt.classList.add('correct');
+                } else if (i === selectedAnswer && !isCorrect) {
+                    opt.classList.add('incorrect');
+                }
+            });
+
+            if (isCorrect) quizScore++;
+
+            document.getElementById('quizSubmit').disabled = true;
+
+            setTimeout(() => {
+                currentQuestionIndex++;
+                loadQuizQuestion();
+            }, 1500);
+        }
+
+        // Complete quiz
+        function completeQuiz() {
+            const percentage = (quizScore / currentQuiz.questions.length) * 100;
+            
+            if (percentage >= 80) {
+                // Mark problem as solved
+                currentQuiz.solved = true;
+                
+                // Update village data
+                const problemIndex = currentVillageData.problems.findIndex(p => p.id === currentQuiz.id);
+                if (problemIndex !== -1) {
+                    currentVillageData.problems[problemIndex].solved = true;
+                }
+                
+                // Check if all village problems are solved
+                const allSolved = currentVillageData.problems.every(p => p.solved);
+                if (allSolved) {
+                    currentVillageData.solved = true;
+                }
+                
+                // Update NPC
+                const npc = npcs.find(n => n.id === currentQuiz.id);
+                if (npc) {
+                    npc.problem.solved = true;
+                }
+                
+                // Update building
+                const building = buildings.find(b => b.type === currentQuiz.id);
+                if (building) {
+                    building.solved = true;
+                }
+                
+                // Show success
+                document.getElementById('successText').textContent = 
+                    `You scored ${quizScore}/${currentQuiz.questions.length} (${percentage.toFixed(0)}%)! The ${currentQuiz.title.toLowerCase()} has been solved!`;
+                document.getElementById('quizModal').style.display = 'none';
+                document.getElementById('successOverlay').style.display = 'flex';
+                
+                updateGameHUD();
+            } else {
+                // Show retry message
+                alert(`You scored ${quizScore}/${currentQuiz.questions.length} (${percentage.toFixed(0)}%). You need 80% or higher to solve the problem. Try again!`);
+                document.getElementById('quizModal').style.display = 'none';
+            }
+        }
+
+        // Close success overlay
+        function closeSuccess() {
+            document.getElementById('successOverlay').style.display = 'none';
+        }
+
+        // Update game HUD
+        function updateGameHUD() {
+            const solvedProblems = currentVillageData.problems.filter(p => p.solved).length;
+            const totalProblems = currentVillageData.problems.length;
+            const happiness = Math.round((solvedProblems / totalProblems) * 100);
+            
+            document.getElementById('currentVillage').textContent = currentVillageData.name;
+            document.getElementById('problemsSolved').textContent = `${solvedProblems}/${totalProblems}`;
+            
+            let happinessEmoji = '😢';
+            if (happiness >= 80) happinessEmoji = '😄';
+            else if (happiness >= 60) happinessEmoji = '😊';
+            else if (happiness >= 40) happinessEmoji = '😐';
+            
+            document.getElementById('villagerHappiness').textContent = `${happinessEmoji} ${happiness}%`;
+        }
+
+        // Update player movement
+        function updatePlayer() {
+            let newX = player.x;
+            let newY = player.y;
+
+            if (keys['w'] || keys['arrowup']) newY -= player.speed;
+            if (keys['s'] || keys['arrowdown']) newY += player.speed;
+            if (keys['a'] || keys['arrowleft']) newX -= player.speed;
+            if (keys['d'] || keys['arrowright']) newX += player.speed;
+
+            // Boundary checking
+            if (newX >= 0 && newX <= 1200 - player.width) player.x = newX;
+            if (newY >= 0 && newY <= 800 - player.height) player.y = newY;
+
+            // Update camera to follow player
+            camera.x = player.x - canvas.width / 2;
+            camera.y = player.y - canvas.height / 2;
+
+            // Keep camera within world bounds
+            camera.x = Math.max(0, Math.min(camera.x, 1200 - canvas.width));
+            camera.y = Math.max(0, Math.min(camera.y, 800 - canvas.height));
+        }
+
+        // Check for nearby interactables
+        function checkInteractions() {
+            nearbyInteractable = null;
+            
+            npcs.forEach(npc => {
+                const distance = Math.sqrt(
+                    Math.pow(player.x + player.width/2 - (npc.x + npc.width/2), 2) +
+                    Math.pow(player.y + player.height/2 - (npc.y + npc.height/2), 2)
+                );
+                
+                if (distance < npc.interactionRadius) {
+                    nearbyInteractable = npc;
+                }
+            });
+            
+            // Show/hide interaction prompt
+            const prompt = document.getElementById('interactionPrompt');
+            if (nearbyInteractable) {
+                prompt.style.display = 'block';
+                document.getElementById('interactionText').textContent = 
+                    `Press SPACE to talk to ${nearbyInteractable.problem.characterName}`;
+            } else {
+                prompt.style.display = 'none';
+            }
+        }
+
+        // Render game world
+        function render() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw background
+            ctx.fillStyle = currentVillageData.bgColor || '#90EE90';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            // Draw grass pattern
+            ctx.fillStyle = '#8FBC8F';
+            for (let x = 0; x < canvas.width; x += 40) {
+                for (let y = 0; y < canvas.height; y += 40) {
+                    if ((x/40 + y/40) % 2 === 0) {
+                        ctx.fillRect(x - camera.x % 40, y - camera.y % 40, 40, 40);
+                    }
+                }
+            }
+
+            // Draw buildings
+            buildings.forEach(building => {
+                const screenX = building.x - camera.x;
+                const screenY = building.y - camera.y;
+                
+                if (screenX > -building.width && screenX < canvas.width && 
+                    screenY > -building.height && screenY < canvas.height) {
+                    
+                    // Building color based on type and status
+                    if (building.type === 'decoration') {
+                        // Decorative elements
+                        ctx.font = '32px Arial';
+                        ctx.textAlign = 'center';
+                        ctx.fillText(building.emoji || '🏠', screenX + building.width/2, screenY + building.height/2 + 10);
+                    } else {
+                        // Problem-related buildings
+                        ctx.fillStyle = building.solved ? '#4CAF50' : '#8B4513';
+                        ctx.fillRect(screenX, screenY, building.width, building.height);
+                        
+                        // Building border
+                        ctx.strokeStyle = building.solved ? '#45a049' : '#654321';
+                        ctx.lineWidth = 3;
+                        ctx.strokeRect(screenX, screenY, building.width, building.height);
+                        
+                        // Building icon
+                        ctx.font = '24px Arial';
+                        ctx.textAlign = 'center';
+                        const icon = building.solved ? '✅' : '❗';
+                        ctx.fillText(icon, screenX + building.width/2, screenY + building.height/2 + 8);
+                    }
+                }
+            });
+
+            // Draw NPCs
+            npcs.forEach(npc => {
+                const screenX = npc.x - camera.x;
+                const screenY = npc.y - camera.y;
+                
+                if (screenX > -npc.width && screenX < canvas.width && 
+                    screenY > -npc.height && screenY < canvas.height) {
+                    
+                    // NPC background circle
+                    const centerX = screenX + npc.width/2;
+                    const centerY = screenY + npc.height/2;
+                    
+                    ctx.fillStyle = npc.problem.solved ? '#4CAF50' : '#FF6B6B';
+                    ctx.beginPath();
+                    ctx.arc(centerX, centerY, npc.width/2 + 5, 0, 2 * Math.PI);
+                    ctx.fill();
+                    
+                    // Interaction radius (if nearby)
+                    if (nearbyInteractable === npc) {
+                        ctx.strokeStyle = '#FFD700';
+                        ctx.lineWidth = 2;
+                        ctx.setLineDash([5, 5]);
+                        ctx.beginPath();
+                        ctx.arc(centerX, centerY, npc.interactionRadius, 0, 2 * Math.PI);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    }
+                    
+                    // NPC emoji
+                    ctx.font = '28px Arial';
+                    ctx.textAlign = 'center';
+                    ctx.fillText(npc.emoji, centerX, centerY + 8);
+                    
+                    // Status indicator
+                    ctx.font = '16px Arial';
+                    const statusIcon = npc.problem.solved ? '✅' : '❗';
+                    ctx.fillText(statusIcon, centerX + 20, centerY - 20);
+                }
+            });
+
+            // Draw player
+            const playerScreenX = player.x - camera.x;
+            const playerScreenY = player.y - camera.y;
+            
+            // Player shadow
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.3)';
+            ctx.ellipse(playerScreenX + player.width/2, playerScreenY + player.height + 5, 
+                       player.width/2, 8, 0, 0, 2 * Math.PI);
+            ctx.fill();
+            
+            // Player character
+            ctx.fillStyle = '#4169E1';
+            ctx.fillRect(playerScreenX, playerScreenY, player.width, player.height);
+            
+            // Player emoji (Sarpanch)
+            ctx.font = '24px Arial';
+            ctx.textAlign = 'center';
+            ctx.fillText('🏛️', playerScreenX + player.width/2, playerScreenY + player.height/2 + 8);
+            
+            // Player name tag
+            ctx.font = '12px Arial';
+            ctx.fillStyle = 'white';
+            ctx.strokeStyle = 'black';
+            ctx.lineWidth = 2;
+            ctx.strokeText('Sarpanch', playerScreenX + player.width/2, playerScreenY - 10);
+            ctx.fillText('Sarpanch', playerScreenX + player.width/2, playerScreenY - 10);
+        }
+
+        // Return to village selection
+        function returnToVillageSelection() {
+            document.getElementById('gameWorld').style.display = 'none';
+            document.getElementById('villageSelection').style.display = 'flex';
+            renderVillageSelection(); // Refresh to show solved status
+        }
+
+        // Game loop
+        function gameLoop() {
+            if (document.getElementById('gameWorld').style.display === 'block') {
+                updatePlayer();
+                checkInteractions();
+                render();
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        // Initialize game
+        window.addEventListener('load', initGame);
+    </script>
+</body>
+</html>
